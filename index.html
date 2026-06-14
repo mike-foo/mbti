@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI 人格诊断</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;background:#f0f2f5;color:#1a1a2e;line-height:1.7;min-height:100vh}
+.page{display:none;min-height:100vh;padding:20px}
+.page.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+/* ===== 欢迎页 ===== */
+.welcome-card{background:#fff;border-radius:24px;padding:60px 48px;max-width:560px;width:100%;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,0.08)}
+.welcome-icon{font-size:64px;margin-bottom:16px}
+.welcome-title{font-size:32px;font-weight:900;margin-bottom:8px;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.welcome-sub{font-size:15px;color:#888;margin-bottom:32px;line-height:1.6}
+.version-btns{display:flex;gap:16px;margin-bottom:24px}
+.ver-btn{flex:1;padding:24px 16px;border-radius:16px;border:2px solid #e5e7eb;cursor:pointer;transition:all .25s;text-align:left;background:#fff}
+.ver-btn:hover{border-color:#667eea;box-shadow:0 4px 16px rgba(102,126,234,0.15)}
+.ver-btn.selected{border-color:#667eea;background:#f5f3ff}
+.ver-btn .ver-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;margin-bottom:8px;font-weight:600}
+.ver-btn:first-child .ver-tag{background:#dbeafe;color:#2563eb}
+.ver-btn:last-child .ver-tag{background:#fef3c7;color:#d97706}
+.ver-btn .ver-name{font-size:17px;font-weight:700;margin-bottom:4px}
+.ver-btn .ver-desc{font-size:13px;color:#888}
+.start-btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(135deg,#667eea,#764ba2);cursor:pointer;transition:all .25s;margin-top:8px}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(102,126,234,0.4)}
+.start-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.welcome-footer{font-size:12px;color:#bbb;margin-top:20px;line-height:1.6}
+
+/* ===== 答题页 ===== */
+.quiz-wrap{max-width:640px;width:100%}
+.progress-wrap{margin-bottom:24px}
+.progress-info{display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:6px}
+.progress-bar{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#667eea,#764ba2);transition:width .4s ease}
+.q-card{background:#fff;border-radius:20px;padding:32px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,0.05);animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.q-num{font-size:12px;color:#667eea;font-weight:700;margin-bottom:8px}
+.q-text{font-size:16px;font-weight:600;margin-bottom:20px;line-height:1.6}
+.q-options{display:flex;flex-direction:column;gap:10px}
+.q-opt{padding:14px 18px;border-radius:12px;border:2px solid #e5e7eb;cursor:pointer;transition:all .2s;font-size:14px;display:flex;align-items:flex-start;gap:10px}
+.q-opt:hover{border-color:#c7d2fe;background:#f5f3ff}
+.q-opt.selected{border-color:#667eea;background:#eef2ff}
+.q-opt .opt-letter{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#f0f0f0;font-weight:700;font-size:12px;flex-shrink:0;transition:all .2s}
+.q-opt.selected .opt-letter{background:#667eea;color:#fff}
+.quiz-nav{display:flex;gap:12px;margin-top:8px}
+.nav-btn{flex:1;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.nav-prev{background:#f0f0f0;color:#666}
+.nav-prev:hover{background:#e5e5e5}
+.nav-next{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+.nav-next:hover{box-shadow:0 4px 12px rgba(102,126,234,0.3)}
+.nav-next:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== 报告页 ===== */
+.report-wrap{max-width:800px;width:100%;padding-bottom:60px}
+.type-card{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:20px;padding:48px 40px;text-align:center;color:#fff;margin-bottom:24px;position:relative;overflow:hidden}
+.type-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 60%);animation:shimmer 4s ease-in-out infinite}
+@keyframes shimmer{0%,100%{transform:rotate(0deg)}50%{transform:rotate(180deg)}}
+.type-emoji{font-size:56px;margin-bottom:12px;display:block;position:relative;z-index:1}
+.type-code{font-size:52px;font-weight:900;letter-spacing:12px;margin-bottom:8px;position:relative;z-index:1}
+.type-name{font-size:24px;font-weight:300;opacity:.95;margin-bottom:16px;position:relative;z-index:1}
+.type-core{font-size:15px;opacity:.85;max-width:500px;margin:0 auto;position:relative;z-index:1;line-height:1.6}
+.version-tag{display:inline-block;background:rgba(255,255,255,.2);border-radius:12px;padding:4px 14px;font-size:12px;margin-top:16px;position:relative;z-index:1}
+.card{background:#fff;border-radius:16px;padding:32px;margin-bottom:24px;box-shadow:0 2px 12px rgba(0,0,0,0.06)}
+.card h2{font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.charts-row{display:flex;gap:24px;flex-wrap:wrap}
+.chart-col{flex:1;min-width:280px}
+.dimension{margin-bottom:20px}.dimension:last-child{margin-bottom:0}
+.dim-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.dim-label{font-size:13px;font-weight:600;color:#666}
+.dim-score{font-size:13px;color:#999}
+.dim-bar-wrap{position:relative;height:32px;border-radius:16px;background:#f0f0f0;overflow:hidden}
+.dim-bar-left,.dim-bar-right{position:absolute;top:0;height:100%;transition:width .8s ease}
+.dim-bar-left{left:0;border-radius:16px 0 0 16px}
+.dim-bar-right{right:0;border-radius:0 16px 16px 0}
+.dim-bar-center{position:absolute;left:50%;top:0;width:2px;height:100%;background:#ddd;transform:translateX(-1px);z-index:2}
+.dim-bar-lbl{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:#fff;z-index:3;padding:0 10px}
+.dim-ei .dim-bar-left{background:linear-gradient(90deg,#f59e0b,#f97316)}
+.dim-ei .dim-bar-right{background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.dim-sn .dim-bar-left{background:linear-gradient(90deg,#10b981,#059669)}
+.dim-sn .dim-bar-right{background:linear-gradient(90deg,#8b5cf6,#7c3aed)}
+.dim-tf .dim-bar-left{background:linear-gradient(90deg,#3b82f6,#2563eb)}
+.dim-tf .dim-bar-right{background:linear-gradient(90deg,#ec4899,#db2777)}
+.dim-jp .dim-bar-left{background:linear-gradient(90deg,#6366f1,#4f46e5)}
+.dim-jp .dim-bar-right{background:linear-gradient(90deg,#14b8a6,#0d9488)}
+.radar-wrap{display:flex;justify-content:center;align-items:center;padding:10px 0}
+.radar-svg{max-width:320px;width:100%;height:auto}
+.item-list{list-style:none}
+.item-list li{padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:14px;display:flex;align-items:flex-start;gap:8px}
+.item-list li:last-child{border-bottom:none}
+.item-list li::before{content:'';display:inline-block;min-width:6px;height:6px;border-radius:50%;margin-top:8px;flex-shrink:0}
+.list-green li::before{background:#10b981}
+.list-amber li::before{background:#f59e0b}
+.list-blue li::before{background:#3b82f6}
+.career-tags{display:flex;flex-wrap:wrap;gap:8px}
+.career-tag{background:#f0f5ff;color:#4f46e5;padding:6px 16px;border-radius:20px;font-size:13px;font-weight:500}
+.footer{text-align:center;padding:24px 0;color:#bbb;font-size:12px;line-height:1.8}
+.retest-btn{display:inline-block;padding:14px 40px;border:none;border-radius:14px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#667eea,#764ba2);cursor:pointer;transition:all .25s;margin-top:16px}
+.retest-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(102,126,234,0.4)}
+@media(max-width:640px){.container{padding:12px}.type-card{padding:32px 24px}.type-code{font-size:36px;letter-spacing:8px}.card{padding:20px}.charts-row{flex-direction:column}.version-btns{flex-direction:column}.welcome-card{padding:36px 24px}}
+</style>
+</head>
+<body>
+
+<!-- 欢迎页 -->
+<div id="welcome" class="page active">
+  <div class="welcome-card">
+    <div class="welcome-icon">🧠</div>
+    <div class="welcome-title">MBTI 人格诊断</div>
+    <div class="welcome-sub">基于荣格心理类型理论 & MBTI Form M 中文版框架<br>（唐薇，2003年修订）</div>
+    <div class="version-btns">
+      <div class="ver-btn" onclick="selectVersion('quick')" id="btn-quick">
+        <span class="ver-tag">快速</span>
+        <div class="ver-name">28 题快速版</div>
+        <div class="ver-desc">约 5-8 分钟 · 每维度 7 题</div>
+      </div>
+      <div class="ver-btn" onclick="selectVersion('full')" id="btn-full">
+        <span class="ver-tag">标准</span>
+        <div class="ver-name">93 题标准版</div>
+        <div class="ver-desc">约 15-20 分钟 · 每维度 21-26 题</div>
+      </div>
+    </div>
+    <button class="start-btn" id="startBtn" disabled onclick="startQuiz()">选择版本后开始测试</button>
+    <div class="welcome-footer">本测试基于 MBTI Form M 中文版理论框架，仅供参考<br>不构成专业心理评估，如需专业诊断请咨询持证心理师</div>
+  </div>
+</div>
+
+<!-- 答题页 -->
+<div id="quiz" class="page">
+  <div class="quiz-wrap">
+    <div class="progress-wrap">
+      <div class="progress-info"><span id="progressText">第 1-4 题 / 共 28 题</span><span id="progressPct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div id="questionsContainer"></div>
+    <div class="quiz-nav">
+      <button class="nav-btn nav-prev" id="prevBtn" onclick="prevBatch()" style="visibility:hidden">上一页</button>
+      <button class="nav-btn nav-next" id="nextBtn" onclick="nextBatch()" disabled>下一页</button>
+    </div>
+  </div>
+</div>
+
+<!-- 报告页 -->
+<div id="report" class="page" style="justify-content:flex-start;padding-top:20px">
+  <div class="report-wrap" id="reportContent"></div>
+</div>
+
+<script>
+// ===== 28题快速版 =====
+const Q28=[
+{id:1,dim:"E/I",q:"在聚会中，你通常？",A:"主动与陌生人攀谈，享受热闹氛围",B:"倾向与熟悉的朋友待在一起，避免过多社交"},
+{id:2,dim:"S/N",q:"学习新事物时，你更偏好？",A:"从具体案例和实操入手，边做边学",B:"先理解背后的原理和理论框架，再动手"},
+{id:3,dim:"T/F",q:"做重要决定时，你更依赖？",A:"逻辑分析和客观数据",B:"个人价值观和对他人的影响"},
+{id:4,dim:"J/P",q:"面对一个项目，你更习惯？",A:"先制定详细计划再动手",B:"直接开始，边做边调整"},
+{id:5,dim:"E/I",q:"忙碌了一周之后，你更想？",A:"约朋友出去吃饭聊天放松",B:"独自在家看书看剧休息"},
+{id:6,dim:"S/N",q:"阅读一篇文章时，你更容易被什么吸引？",A:"具体的数据、事实和可操作的建议",B:"新颖的观点、隐喻和启发性的想法"},
+{id:7,dim:"T/F",q:"朋友向你倾诉烦恼，你的第一反应是？",A:"帮他分析问题，提出解决方案",B:"先表示理解和共情，让他知道你在身边"},
+{id:8,dim:"J/P",q:"对于旅行，你更倾向于？",A:"提前规划好每天行程和住宿",B:"只定大方向，到了当地随性安排"},
+{id:9,dim:"E/I",q:"在团队讨论中，你更常？",A:"积极发言，喜欢当场讨论碰撞想法",B:"先在心里想清楚再说，或会后单独沟通"},
+{id:10,dim:"S/N",q:"描述一件事时，你更倾向？",A:"按时间顺序，讲清楚发生了什么",B:"先讲核心观点和意义，再补充细节"},
+{id:11,dim:"T/F",q:"面对团队中的分歧，你更看重？",A:"找到最合理的解决方案，即使有人不高兴",B:"维护团队和谐，确保每个人都被尊重"},
+{id:12,dim:"J/P",q:"你的工作桌面/房间通常？",A:"整理得井井有条，东西各有固定位置",B:"看起来有点乱，但自己能找到东西"},
+{id:13,dim:"E/I",q:"接到一个新任务，你会？",A:"先找人讨论，在交流中理清思路",B:"先自己安静思考，形成方案再沟通"},
+{id:14,dim:"S/N",q:"选择一本书，你更可能被什么吸引？",A:"实用的操作指南或案例分析",B:"探讨新理念或未来趋势的著作"},
+{id:15,dim:"T/F",q:"评价一个人的工作表现时，你更看重？",A:"客观的成果和效率数据",B:"他的努力程度和对团队的贡献"},
+{id:16,dim:"J/P",q:"截止日期对你来说？",A:"是严肃的承诺，我通常提前完成",B:"是参考，我常常靠最后的紧迫感推动完成"},
+{id:17,dim:"E/I",q:"在微信/社交软件上，你更常？",A:"在群里活跃发言，分享日常",B:"更多潜水看消息，私聊多于群聊"},
+{id:18,dim:"S/N",q:"解决问题时，你更信任？",A:"经过验证的经验和方法",B:"灵光一闪的新思路"},
+{id:19,dim:"T/F",q:"如果你不得不批评别人，你会？",A:"直接指出问题，认为对事不对人",B:"委婉表达，担心伤害对方感受"},
+{id:20,dim:"J/P",q:"周末没有安排时，你更喜欢？",A:"给自己列个清单，有计划地度过",B:"随心所欲，想到什么做什么"},
+{id:21,dim:"E/I",q:"你更容易感到？",A:"独处太久会无聊，需要找人互动",B:"社交太多会疲惫，需要独处恢复能量"},
+{id:22,dim:"S/N",q:"做决策时，你更关注？",A:"当下的现实状况和可行性",B:"长远的发展潜力和可能性"},
+{id:23,dim:"T/F",q:"看到一则令人气愤的新闻，你更可能？",A:"先查证事实，理性分析来龙去脉",B:"先产生强烈的情感反应，再了解详情"},
+{id:24,dim:"J/P",q:"同时有好几件事要处理，你会？",A:"按优先级排序，一件一件来",B:"几件事穿插着做，哪里有灵感先做哪"},
+{id:25,dim:"E/I",q:"到了一个新环境（新公司/新学校），你？",A:"很快融入，主动认识新朋友",B:"需要一段时间适应，慢慢建立关系"},
+{id:26,dim:"S/N",q:"你更喜欢哪种类型的对话？",A:"围绕具体话题，聊事实和经验",B:"天马行空，从一个话题联想到另一个"},
+{id:27,dim:"T/F",q:"买一件重要物品时，你更看重？",A:"性价比和功能参数的对比",B:"品牌好感度和使用体验的感受"},
+{id:28,dim:"J/P",q:"你对「变化」的态度是？",A:"不太喜欢，变动打乱了我的节奏",B:"挺期待的，变化带来新的可能性"}
+];
+
+// ===== 93题标准版 =====
+const Q93=[
+{id:1,dim:"J/P",q:"当你要外出一整天，你会？",A:"计划你要做什么和在什么时候做",B:"说去就去"},
+{id:2,dim:"S/N",q:"你认为自己是一个？",A:"较为随兴所至的人",B:"较为有条理的人"},
+{id:3,dim:"E/I",q:"假如你是一位老师，你会选教？",A:"以事实为主的课程",B:"涉及理论的课程"},
+{id:4,dim:"E/I",q:"你通常？",A:"与人容易混熟",B:"比较沉静或矜持"},
+{id:5,dim:"S/N",q:"一般来说，你和哪些人比较合得来？",A:"富于想象力的人",B:"现实的人"},
+{id:6,dim:"T/F",q:"你是否经常让？",A:"你的情感支配你的理智",B:"你的理智主宰你的情感"},
+{id:7,dim:"E/I",q:"处理许多事情上，你会喜欢？",A:"凭兴所至行事",B:"按照计划行事"},
+{id:8,dim:"J/P",q:"你是否？",A:"容易让人了解",B:"难于让人了解"},
+{id:9,dim:"S/N",q:"按照程序表做事？",A:"合你心意",B:"令你感到束缚"},
+{id:10,dim:"E/I",q:"当你有一份特别的任务，你会喜欢？",A:"开始前小心组织计划",B:"边做边找须做什么"},
+{id:11,dim:"S/N",q:"在大多数情况下，你会选择？",A:"顺其自然",B:"按程序表做事"},
+{id:12,dim:"J/P",q:"大多数人会说你是一个？",A:"重视自我隐私的人",B:"非常坦率开放的人"},
+{id:13,dim:"E/I",q:"你宁愿被人认为是？",A:"实事求是的人",B:"机灵的人"},
+{id:14,dim:"J/P",q:"在一大群人当中，通常是？",A:"你介绍大家认识",B:"别人介绍你"},
+{id:15,dim:"T/F",q:"你会跟哪些人做朋友？",A:"常提出新主意的",B:"脚踏实地的"},
+{id:16,dim:"E/I",q:"你倾向？",A:"重视感情多于逻辑",B:"重视逻辑多于感情"},
+{id:17,dim:"J/P",q:"你比较喜欢？",A:"很早便把约会、社交聚集等事情安排妥当",B:"无拘无束，看当时有什么好玩就做什么"},
+{id:18,dim:"S/N",q:"日常工作中，你喜欢？",A:"通常先安排好工作并加以完成，以免压力过大",B:"在时间紧迫的情况下争分夺秒地工作"},
+{id:19,dim:"E/I",q:"当你为了消遣而阅读时，你？",A:"喜欢作者确切地表达其意思",B:"欣赏奇特新颖的表达方式"},
+{id:20,dim:"J/P",q:"你能否？",A:"只要愿意就能轻松地同几乎任何人说个没完",B:"只能在特定场合下或同特定的人才愿意讲许多话"},
+{id:21,dim:"T/F",q:"你更倾向于？",A:"感性地做事",B:"依逻辑行事"},
+{id:22,dim:"S/N",q:"当有一项特殊工作时，你会？",A:"在开始前精心组织策划",B:"在工作进行中找出必要环节"},
+{id:23,dim:"E/I",q:"做很多人都会做的事情时，你喜欢？",A:"按惯例做",B:"按自己独创的方式做"},
+{id:24,dim:"J/P",q:"你新认识的人说出你的兴趣所在？",A:"马上就能",B:"只有当他们真正了解你之后才能"},
+{id:25,dim:"S/N",q:"在计划一次旅行时，你更喜欢？",A:"事先就知道在大部分日子所将做的事情",B:"在多数情况下随心所欲地行事"},
+{id:26,dim:"E/I",q:"多数人认为你？",A:"非常坦率",B:"不太把自己的事情告诉别人"},
+{id:27,dim:"S/N",q:"哪些人会更吸引你？",A:"实事求是、具丰富常识的人",B:"思想敏捷及非常聪颖的人"},
+{id:28,dim:"J/P",q:"你通常较喜欢的科目是？",A:"讲授事实和数据的",B:"讲授概念和原则的"},
+{id:29,dim:"T/F",q:"为乐趣而阅读时，你会？",A:"喜欢作者直话直说",B:"喜欢奇特或创新的表达方式"},
+{id:30,dim:"S/N",q:"你更倾向于选择哪组词？",A:"具体",B:"抽象"},
+{id:31,dim:"T/F",q:"你更倾向于选择哪组词？",A:"肯定",B:"理论"},
+{id:32,dim:"E/I",q:"你更倾向于选择哪组词？",A:"实况",B:"意念"},
+{id:33,dim:"T/F",q:"你更喜欢？",A:"以事论事",B:"富想象的"},
+{id:34,dim:"S/N",q:"你更倾向相信？",A:"事实",B:"理论"},
+{id:35,dim:"T/F",q:"你更倾向于选择？",A:"真实的",B:"想象的"},
+{id:36,dim:"J/P",q:"你更善于考虑事件的？",A:"必然性",B:"可能性"},
+{id:37,dim:"T/F",q:"你对怎样的事物更有兴趣？",A:"已知的",B:"新颖的"},
+{id:38,dim:"E/I",q:"你更倾向于选择？",A:"事实",B:"意念"},
+{id:39,dim:"S/N",q:"你更倾向于选择？",A:"声明",B:"概念"},
+{id:40,dim:"T/F",q:"选择较符合你的词？",A:"务实的",B:"理论的"},
+{id:41,dim:"J/P",q:"你对以下哪组词更有兴趣？",A:"建造",B:"发明"},
+{id:42,dim:"E/I",q:"选择较符合你的词？",A:"合情合理",B:"令人着迷"},
+{id:43,dim:"T/F",q:"你更倾向于选择？",A:"制作",B:"设计"},
+{id:44,dim:"S/N",q:"你更倾向于选择？",A:"具体的",B:"抽象的"},
+{id:45,dim:"T/F",q:"你更倾向于选择？",A:"实际",B:"创新"},
+{id:46,dim:"S/N",q:"你更倾向于选择？",A:"事实",B:"想法"},
+{id:47,dim:"T/F",q:"你更倾向于选择？",A:"务实",B:"理论"},
+{id:48,dim:"S/N",q:"你是否经常让？",A:"你的理智主宰你的情感",B:"你的情感支配你的理智"},
+{id:49,dim:"T/F",q:"你倾向？",A:"重视逻辑多于情感",B:"重视感情多于逻辑"},
+{id:50,dim:"S/N",q:"哪个是较高的赞誉？",A:"一贯理性的人",B:"一贯感性的人"},
+{id:51,dim:"T/F",q:"你宁愿替哪一类上司工作？",A:"言辞尖锐但永远合逻辑的",B:"天性淳良但常常前后不一的"},
+{id:52,dim:"S/N",q:"哪个是较高的赞誉？",A:"能干的",B:"富有同情心的"},
+{id:53,dim:"T/F",q:"要做决定时，你认为比较重要的是？",A:"据事实衡量",B:"考虑他人的感受和意见"},
+{id:54,dim:"S/N",q:"选择更符合你的词？",A:"坚定",B:"温和"},
+{id:55,dim:"J/P",q:"选择更符合你的词？",A:"公正",B:"敏感"},
+{id:56,dim:"T/F",q:"选择更符合你的词？",A:"远见",B:"同情怜悯"},
+{id:57,dim:"E/I",q:"选择更符合你的词？",A:"客观的",B:"亲切的"},
+{id:58,dim:"T/F",q:"选择更符合你的词？",A:"合逻辑",B:"富同情"},
+{id:59,dim:"J/P",q:"选择更符合你的词？",A:"意志坚定的",B:"仁慈慷慨的"},
+{id:60,dim:"S/N",q:"选择更符合你的词？",A:"力量",B:"温柔"},
+{id:61,dim:"T/F",q:"你更倾向于？",A:"分析",B:"同情"},
+{id:62,dim:"E/I",q:"选择更符合你的词？",A:"有决心的",B:"全心投入的"},
+{id:63,dim:"S/N",q:"你更倾向于？",A:"思考",B:"感受"},
+{id:64,dim:"J/P",q:"你更倾向于选择？",A:"令人信服",B:"感人的"},
+{id:65,dim:"S/N",q:"你更倾向于选择？",A:"利益",B:"祝福"},
+{id:66,dim:"T/F",q:"选择更符合你的词？",A:"客观的",B:"热情的"},
+{id:67,dim:"S/N",q:"选择更符合你的词？",A:"具分析力",B:"多愁善感"},
+{id:68,dim:"E/I",q:"选择更符合你的词？",A:"公正的",B:"有关怀心"},
+{id:69,dim:"S/N",q:"选择更符合你的词？",A:"实际",B:"多愁善感"},
+{id:70,dim:"T/F",q:"选择更符合你的词？",A:"坚持己见",B:"温柔有爱心"},
+{id:71,dim:"S/N",q:"选择更符合你的词？",A:"能干",B:"仁慈"},
+{id:72,dim:"T/F",q:"当你要外出一整天，你会？",A:"计划你要做什么和在什么时候做",B:"说去就去"},
+{id:73,dim:"S/N",q:"当你有一份特别的任务，你会喜欢？",A:"开始前小心组织计划",B:"边做边找须做什么"},
+{id:74,dim:"E/I",q:"你比较喜欢？",A:"很早便把约会、社交聚集等事情安排妥当",B:"无拘无束，看当时有什么好玩就做什么"},
+{id:75,dim:"T/F",q:"当你要在一个星期内完成一个大项目，你在开始时候就会？",A:"把要做的不同工作依次列出",B:"马上动工"},
+{id:76,dim:"J/P",q:"你通常喜欢？",A:"事先安排你的社交约会",B:"随兴之所至做事"},
+{id:77,dim:"E/I",q:"你认为自己是一个？",A:"较为有条理的人",B:"较为随兴所至的人"},
+{id:78,dim:"J/P",q:"在大多数情况下，你会选择？",A:"按程序表做事",B:"顺其自然"},
+{id:79,dim:"E/I",q:"总的来说，要做一个大型作业时，你会选？",A:"首先把工作按步细分",B:"边做边想该做什么"},
+{id:80,dim:"J/P",q:"计划一个旅程时，你较喜欢？",A:"事先知道大部分的日子会做什么",B:"大部分时间都是跟当天的感觉行事"},
+{id:81,dim:"E/I",q:"处理许多事情上，你会喜欢？",A:"按照计划行事",B:"凭兴所至行事"},
+{id:82,dim:"S/N",q:"你比较喜欢？",A:"很早就做计划",B:"坐观事情发展才做计划"},
+{id:83,dim:"E/I",q:"在日常工作中，你会？",A:"通常预先计划，以免要在压力下工作",B:"颇为喜欢处理迫使你分秒必争的突发事件"},
+{id:84,dim:"J/P",q:"你认为按照程序表做事？",A:"大多数情况下是有帮助而且是你喜欢做的",B:"有时是需要的，但一般来说你不大喜欢这样做"},
+{id:85,dim:"E/I",q:"你做事多数是？",A:"照拟好的程序表去做",B:"按当天心情去做"},
+{id:86,dim:"J/P",q:"按照程序表做事？",A:"合你心意",B:"令你感到束缚"},
+{id:87,dim:"T/F",q:"把在周末期间要完成的事列成清单，这个主意会？",A:"合你意",B:"使你提不起劲"},
+{id:88,dim:"J/P",q:"你更倾向于哪个？",A:"预先安排的",B:"无计划的"},
+{id:89,dim:"T/F",q:"你更倾向于哪个？",A:"有系统的",B:"随意的"},
+{id:90,dim:"J/P",q:"你更倾向于哪个？",A:"有条不紊",B:"不拘小节"},
+{id:91,dim:"E/I",q:"你更倾向于哪个？",A:"有系统",B:"即兴"},
+{id:92,dim:"S/N",q:"你更倾向于哪个？",A:"预先安排",B:"不受约束"},
+{id:93,dim:"J/P",q:"你更倾向于哪个？",A:"决定",B:"冲动"}
+];
+
+// ===== 16型人格数据 =====
+const TYPES={
+INTJ:{emoji:"🏛️",name:"建筑师",en:"Architect",core:"独立而富有远见的战略家，习惯构建完整思维模型，追求效率与深度",
+  strengths:["战略思维强，善于制定长远规划","高度自律，执行力出色","善于发现系统中的问题和优化空间","独立思考，不随波逐流"],
+  blind:["可能过于追求完美，导致行动迟缓","对他人情感关注不足，可能显得冷漠","过于自信于自己的判断，不够开放","不善于处理日常琐碎事务"],
+  careers:["科学研究","系统架构","战略咨询","投资分析","工程管理","大学教授"],
+  growth:["练习倾听他人意见，哪怕第一反应是不认同","学会在追求完美与及时交付之间找平衡","有意识地关注身边人的情感需求","允许自己偶尔不规划，体验随性的乐趣"]},
+INTP:{emoji:"🔬",name:"逻辑学家",en:"Logician",core:"永不满足的探索者，享受拆解复杂问题，对理论和原理有强烈兴趣",
+  strengths:["逻辑思维极强，善于发现逻辑漏洞","创造力丰富，常有独特的见解","学习能力强，对新知识充满好奇","客观公正，追求真理"],
+  blind:["容易过度分析而迟迟不行动","对重复性任务缺乏耐心","社交中可能显得疏离或不够敏感","兴趣广泛但容易浅尝辄止"],
+  careers:["软件开发","数据科学","哲学研究","数学","理论物理","独立咨询"],
+  growth:["给自己设定行动期限，避免无休止的分析","尝试把想法落地为具体成果","练习在社交中更多地表达关心","培养对日常事务的耐心"]},
+ENTJ:{emoji:"⚔️",name:"指挥官",en:"Commander",core:"天生的领导者，目标驱动，行动果断，对低效和混乱零容忍",
+  strengths:["决策果断，行动力极强","善于组织资源和团队","战略眼光和执行力兼备","自信且有感染力"],
+  blind:["可能过于强势，忽视他人感受","对慢节奏的人缺乏耐心","过度追求效率，忽略过程的价值","可能承担过多，难以放手"],
+  careers:["企业管理","创业","项目管理","律师","政治","军事指挥"],
+  growth:["学会在决策前倾听多方意见","有意识地表达对他人努力的认可","允许别人用自己的节奏做事","培养工作之外的情感连接"]},
+ENTP:{emoji:"💡",name:"辩论家",en:"Debater",core:"充满创意的挑战者，享受智力碰撞，善于发现新的可能性",
+  strengths:["创意源源不断","善于从不同视角思考问题","适应力强，善于应对变化","辩论和说服能力出色"],
+  blind:["可能过度挑战他人而伤感情","兴趣容易转移，难以坚持完成","对细节和执行缺乏耐心","有时为了辩论而辩论"],
+  careers:["创业","产品经理","记者","咨询师","编剧","营销策划"],
+  growth:["学会在创意和执行之间找到平衡","辩论前先确认对方是否愿意讨论","培养把想法落实到底的毅力","认识到不是每个问题都需要挑战"]},
+INFJ:{emoji:"🔮",name:"提倡者",en:"Advocate",core:"深度的理想主义者，能洞察事物表象之下的本质，安静但坚定",
+  strengths:["洞察力强，善于理解他人深层需求","理想主义驱动，有使命感","有同理心，善于倾听","坚守原则，不轻易妥协"],
+  blind:["可能过于理想化，对现实失望","内心负担过重，容易倦怠","难以拒绝他人，忽视自身需求","过于私密，不易建立亲密关系"],
+  careers:["心理咨询","社会工作","教育","写作","非营利组织","人力资源"],
+  growth:["学会设定边界，保护自己的能量","接受足够好比完美更可持续","主动分享自己的想法，不要总等别人理解","定期给自己充电，避免长期付出导致倦怠"]},
+INFP:{emoji:"🦋",name:"调停者",en:"Mediator",core:"敏感的理想主义者，内心世界丰富，追求真实和意义",
+  strengths:["创造力丰富，善于表达情感","同理心强，善于理解不同立场","价值观坚定，忠于内心","善于调和冲突，找到共识"],
+  blind:["可能过于敏感，容易受伤","行动力不足，常常停留在想法阶段","难以应对批评和冲突","可能过于理想化而忽视现实约束"],
+  careers:["写作","心理咨询","艺术创作","教育","社会工作","翻译"],
+  growth:["练习把创意转化为具体行动","学会接受建设性的批评","不要因为追求完美而迟迟不开始","建立日常规律，给自己稳定的节奏"]},
+ENFJ:{emoji:"🌟",name:"主人公",en:"Protagonist",core:"天生的引导者，热情而有感染力，善于激励他人看到每个人的潜力",
+  strengths:["领导力强，善于凝聚团队","同理心强，善于理解他人需求","表达能力出色，有感染力","利他主义，乐于助人"],
+  blind:["可能过度关注他人而忽略自己","对他人的期待过高，容易失望","难以做出不受欢迎的决定","有时操控性地为别人好"],
+  careers:["教师","培训师","管理咨询","人力资源","公关","非营利领导"],
+  growth:["学会照顾自己的需求，不只是服务他人","接受不是每个人都想被帮助","有时做不受欢迎但正确的决定是必要的","设定清晰的边界"]},
+ENFP:{emoji:"🌈",name:"竞选者",en:"Campaigner",core:"充满热情的创意者，善于发现有趣联系，给周围带来活力",
+  strengths:["热情洋溢，感染力强","创意丰富，善于发现新可能","社交能力强，善于连接人","适应力强，灵活应对变化"],
+  blind:["注意力容易分散，难以坚持","可能过于情绪化，起伏较大","对细节和日常管理缺乏耐心","容易过度承诺而难以兑现"],
+  careers:["记者","公关","创意策划","演员","创业","心理咨询"],
+  growth:["培养专注力，一次只做一件事","学会对自己说不，减少过度承诺","建立日常习惯和结构","在热情消退时也坚持完成承诺"]},
+ISTJ:{emoji:"📋",name:"物流师",en:"Logistician",core:"可靠的执行者，重视事实、秩序和承诺，做事一丝不苟",
+  strengths:["责任心强，言出必行","注重细节，工作质量高","有条理，善于管理流程","忠诚可靠，值得信赖"],
+  blind:["对变化的适应性较弱","可能过于固执，不够灵活","对创新和风险较为保守","可能忽视他人的情感需求"],
+  careers:["会计","审计","项目管理","法律","工程","公务员","物流管理"],
+  growth:["练习在没有完美信息时做决定","尝试新方法，即使旧方法也能用","有意识地表达对他人的关心","接受差不多有时就够了"]},
+ISFJ:{emoji:"🛡️",name:"守卫者",en:"Defender",core:"温暖而可靠的守护者，默默付出，细心体贴，用实际行动表达关心",
+  strengths:["细心周到，善于照顾他人","记忆力好，不忘细节","忠诚可靠，值得信赖","耐心温和，善于倾听"],
+  blind:["过度付出，容易忽视自身需求","难以拒绝他人","对变化感到不安","可能积累未表达的不满"],
+  careers:["护理","教育","行政管理","社会工作","图书馆员","人力资源"],
+  growth:["学会优先照顾自己","练习说不，设定清晰边界","主动表达自己的想法和需求","接受变化也是生活的一部分"]},
+ESTJ:{emoji:"👔",name:"总经理",en:"Executive",core:"高效的管理者，重视秩序、规则和结果，行动果断",
+  strengths:["组织能力出色，善于规划","决策果断，执行力强","重视传统和承诺","直率坦诚，言行一致"],
+  blind:["可能过于僵化，不够灵活","对不同意见的容忍度较低","可能忽视他人的情感需求","倾向于控制，不易放权"],
+  careers:["企业管理","军事","法律","项目管理","金融管理","行政"],
+  growth:["学会欣赏不同的做事方式","在批评前先考虑对方的感受","尝试放权，信任他人","接受并非所有事情都需要按计划进行"]},
+ESFJ:{emoji:"🤝",name:"执政官",en:"Consul",core:"热心的协调者，善于营造和谐氛围，关心每个人的感受",
+  strengths:["善于维护人际关系","乐于助人，服务意识强","组织能力强，善于协调","忠诚可靠，重视承诺"],
+  blind:["过度在意他人评价","难以处理冲突和批评","可能过于依赖外部认可","有时因为照顾所有人而忽视自己"],
+  careers:["教师","医疗","人力资源","客户关系","社工","活动策划"],
+  growth:["学会不过度在意他人的看法","练习直接表达不同意见","给自己留出独处时间","接受不是所有人都会喜欢你"]},
+ISTP:{emoji:"🔧",name:"鉴赏家",en:"Virtuoso",core:"冷静的实践者，善于用最简方式解决复杂问题，话不多但行动精准",
+  strengths:["动手能力极强，善于实操","冷静沉着，善于应对紧急情况","逻辑清晰，效率至上","适应力强，灵活应变"],
+  blind:["可能过于沉默，让人难以了解","对长期规划缺乏耐心","可能忽视他人的情感需求","倾向于独自解决问题，不愿求助"],
+  careers:["工程师","技术专家","飞行员","外科医生","消防员","手工艺人"],
+  growth:["练习表达自己的想法和感受","培养长期规划的习惯","有意识地关注他人的情绪","学会在需要时寻求帮助"]},
+ISFP:{emoji:"🎨",name:"探险家",en:"Adventurer",core:"安静的艺术家，用行动和作品表达内心，追求真实和自由",
+  strengths:["审美能力出色，对美敏感","温和体贴，善解人意","灵活适应，不拘泥于规则","忠于自我，真实纯粹"],
+  blind:["可能过于回避冲突","缺乏长期规划","可能过于敏感，容易受伤","表达不够直接，容易误解"],
+  careers:["艺术","设计","音乐","摄影","花艺","厨师","兽医"],
+  growth:["学会在必要时表达不同意见","培养长期目标和规划能力","不要因为害怕冲突而压抑自己","主动展示自己的作品和才华"]},
+ESTP:{emoji:"🚀",name:"企业家",en:"Entrepreneur",core:"大胆的行动派，享受冒险和挑战，善于在压力下做出快速决策",
+  strengths:["行动力强，敢于冒险","反应迅速，善于应变","务实直接，效率至上","充满活力，感染力强"],
+  blind:["可能冲动，考虑不够周全","对长期规划缺乏耐心","可能忽视他人的感受","容易厌倦，难以坚持"],
+  careers:["销售","创业","体育","急救医疗","警务","投资交易"],
+  growth:["在行动前给自己5分钟的思考时间","培养长期规划和坚持的能力","有意识地考虑他人的感受","学会欣赏慢节奏的价值"]},
+ESFP:{emoji:"🎭",name:"表演者",en:"Entertainer",core:"天生的社交明星，善于发现当下的快乐，让周围的人感到愉快",
+  strengths:["社交能力出色，善于营造氛围","乐观积极，感染力强","实践能力强，善于解决当下问题","适应力强，灵活应变"],
+  blind:["可能过于追求即时满足","对长期规划缺乏耐心","可能回避严肃和困难的对话","容易被新鲜事物分散注意力"],
+  careers:["演艺","旅游","销售","活动策划","健身教练","美容"],
+  growth:["培养延迟满足的能力","学会面对和解决困难问题","建立长期目标和坚持的习惯","在享乐之外也关注深层意义"]}
+};
+
+// ===== 93题计分键 =====
+const SCORE93={
+  E_I:{fwd:[3,7,10,19,23,32,62,74,79,81,83],rev:[13,16,26,38,42,57,68,77,85,91],total:21,tie:"I"},
+  S_N:{fwd:[2,9,25,30,34,39,50,52,54,60,63,73,92],rev:[5,11,18,22,27,44,46,48,65,67,69,71,82],total:26,tie:"N"},
+  T_F:{fwd:[31,33,35,43,45,47,49,56,58,61,66,75,87],rev:[6,15,21,29,37,40,51,53,70,72,89],total:24,tie:"F"},
+  J_P:{fwd:[1,4,12,14,20,28,36,41,64,76,86],rev:[8,17,24,55,59,78,80,84,88,90,93],total:22,tie:"P"}
+};
+
+// ===== 全局状态 =====
+let version=null,questions=[],answers={},batchIdx=0,batchSize=4;
+
+function selectVersion(v){
+  version=v;
+  document.getElementById('btn-quick').classList.toggle('selected',v==='quick');
+  document.getElementById('btn-full').classList.toggle('selected',v==='full');
+  const btn=document.getElementById('startBtn');
+  btn.disabled=false;
+  btn.textContent=v==='quick'?'开始 28 题快速版测试':'开始 93 题标准版测试';
+}
+
+function startQuiz(){
+  questions=version==='quick'?Q28:Q93;
+  batchSize=version==='quick'?4:5;
+  answers={};
+  batchIdx=0;
+  showPage('quiz');
+  renderBatch();
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function getBatches(){
+  const batches=[];
+  for(let i=0;i<questions.length;i+=batchSize) batches.push(questions.slice(i,i+batchSize));
+  return batches;
+}
+
+function renderBatch(){
+  const batches=getBatches();
+  const batch=batches[batchIdx];
+  const start=batchIdx*batchSize+1;
+  const end=Math.min((batchIdx+1)*batchSize,questions.length);
+  const pct=Math.round((batchIdx*batchSize/questions.length)*100);
+
+  document.getElementById('progressText').textContent=`第 ${start}-${end} 题 / 共 ${questions.length} 题`;
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('progressFill').style.width=pct+'%';
+
+  const container=document.getElementById('questionsContainer');
+  container.innerHTML='';
+  batch.forEach((q,i)=>{
+    const idx=i+start;
+    const sel=answers[q.id];
+    const dimLabel={'E/I':'E/I','S/N':'S/N','T/F':'T/F','J/P':'J/P'}[q.dim];
+    container.innerHTML+=`
+      <div class="q-card">
+        <div class="q-num">${idx}. ${dimLabel}</div>
+        <div class="q-text">${q.q}</div>
+        <div class="q-options">
+          <div class="q-opt ${sel==='A'?'selected':''}" onclick="selectAnswer(${q.id},'A',this)">
+            <span class="opt-letter">A</span><span>${q.A}</span>
+          </div>
+          <div class="q-opt ${sel==='B'?'selected':''}" onclick="selectAnswer(${q.id},'B',this)">
+            <span class="opt-letter">B</span><span>${q.B}</span>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('prevBtn').style.visibility=batchIdx===0?'hidden':'visible';
+  const nextBtn=document.getElementById('nextBtn');
+  const allAnswered=batch.every(q=>answers[q.id]);
+  const isLast=batchIdx===batches.length-1;
+  nextBtn.textContent=isLast?'查看结果':'下一页';
+  nextBtn.disabled=!allAnswered;
+}
+
+function selectAnswer(qid,choice,el){
+  answers[qid]=choice;
+  const card=el.closest('.q-card');
+  card.querySelectorAll('.q-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  const batches=getBatches();
+  const batch=batches[batchIdx];
+  const allAnswered=batch.every(q=>answers[q.id]);
+  document.getElementById('nextBtn').disabled=!allAnswered;
+}
+
+function prevBatch(){
+  if(batchIdx>0){batchIdx--;renderBatch();window.scrollTo(0,0);}
+}
+
+function nextBatch(){
+  const batches=getBatches();
+  if(batchIdx<batches.length-1){batchIdx++;renderBatch();window.scrollTo(0,0);}
+  else{showReport();}
+}
+
+// ===== 计分 =====
+function calcScores(){
+  let ei,sn,tf,jp;
+  if(version==='quick'){
+    let E=0,I=0,S=0,N=0,T=0,F=0,J=0,P=0;
+    for(const q of Q28){
+      const a=answers[q.id];if(!a)continue;
+      if(q.dim==='E/I'){if(a==='A')E++;else I++;}
+      if(q.dim==='S/N'){if(a==='A')S++;else N++;}
+      if(q.dim==='T/F'){if(a==='A')T++;else F++;}
+      if(q.dim==='J/P'){if(a==='A')J++;else P++;}
+    }
+    ei=(I-E)/7*10; sn=(S-N)/7*10; tf=(T-F)/7*10; jp=(P-J)/7*10;
+  }else{
+    const s=SCORE93;
+    let E=0; s.E_I.fwd.forEach(id=>{if(answers[id]==='A')E++;}); s.E_I.rev.forEach(id=>{if(answers[id]==='B')E++;});
+    const I2=s.E_I.total-E;
+    ei=(I2-E)/s.E_I.total*10;
+
+    let S=0; s.S_N.fwd.forEach(id=>{if(answers[id]==='A')S++;}); s.S_N.rev.forEach(id=>{if(answers[id]==='B')S++;});
+    const N2=s.S_N.total-S;
+    sn=(S-N2)/s.S_N.total*10;
+
+    let T=0; s.T_F.fwd.forEach(id=>{if(answers[id]==='A')T++;}); s.T_F.rev.forEach(id=>{if(answers[id]==='B')T++;});
+    const F2=s.T_F.total-T;
+    tf=(T-F2)/s.T_F.total*10;
+
+    let J=0; s.J_P.fwd.forEach(id=>{if(answers[id]==='A')J++;}); s.J_P.rev.forEach(id=>{if(answers[id]==='B')J++;});
+    const P2=s.J_P.total-J;
+    jp=(P2-J)/s.J_P.total*10;
+  }
+  return {ei,sn,tf,jp};
+}
+
+function getStrength(v){const a=Math.abs(v);if(a<=1.4)return'轻微';if(a<=4.2)return'中等';if(a<=7.1)return'中强';return'很强';}
+
+function getTypeCode(ei,sn,tf,jp){
+  return (ei>=0?'I':'E')+(sn>=0?'S':'N')+(tf>=0?'T':'F')+(jp>=0?'P':'J');
+}
+
+// ===== 雷达图坐标计算 =====
+function radarPoint(cx,cy,r,angleDeg,ratio){
+  const rad=angleDeg*Math.PI/180-90;
+  return {x:cx+r*ratio*Math.cos(rad), y:cy+r*ratio*Math.sin(rad)};
+}
+
+// ===== 生成报告 =====
+function showReport(){
+  const s=calcScores();
+  const typeCode=getTypeCode(s.ei,s.sn,s.tf,s.jp);
+  const type=TYPES[typeCode];
+  const dateStr=new Date().toLocaleDateString('zh-CN');
+  const verLabel=version==='quick'?'28题快速版':'93题标准版';
+
+  const eiL=s.ei>=0,snL=s.sn>=0,tfL=s.tf>=0,jpL=s.jp>=0;
+  const eiPct=Math.abs(s.ei)*5+50;
+  const snPct=Math.abs(s.sn)*5+50;
+  const tfPct=Math.abs(s.tf)*5+50;
+  const jpPct=Math.abs(s.jp)*5+50;
+
+  // 雷达图6极点: E(top,0°), S(60°), T(120°), J(180°), N(240°), F(300°)
+  const cx=200,cy=200,r=160;
+  const eRatio=(50-Math.min(Math.max(s.ei,-10),10)*5)/100;
+  const sRatio=(50+Math.min(Math.max(s.sn,-10),10)*5)/100;
+  const tRatio=(50+Math.min(Math.max(s.tf,-10),10)*5)/100;
+  const jRatio=(50-Math.min(Math.max(s.jp,-10),10)*5)/100;
+  const nRatio=(50-Math.min(Math.max(s.sn,-10),10)*5)/100;
+  const fRatio=(50-Math.min(Math.max(s.tf,-10),10)*5)/100;
+  const pE=radarPoint(cx,cy,r,0,eRatio),pS=radarPoint(cx,cy,r,60,sRatio),pT=radarPoint(cx,cy,r,120,tRatio);
+  const pJ=radarPoint(cx,cy,r,180,jRatio),pN=radarPoint(cx,cy,r,240,nRatio),pF=radarPoint(cx,cy,r,300,fRatio);
+  const pts=`${pE.x.toFixed(1)},${pE.y.toFixed(1)} ${pS.x.toFixed(1)},${pS.y.toFixed(1)} ${pT.x.toFixed(1)},${pT.y.toFixed(1)} ${pJ.x.toFixed(1)},${pJ.y.toFixed(1)} ${pN.x.toFixed(1)},${pN.y.toFixed(1)} ${pF.x.toFixed(1)},${pF.y.toFixed(1)}`;
+
+  const strengthsHTML=type.strengths.map(s=>`<li>${s}</li>`).join('');
+  const blindHTML=type.blind.map(s=>`<li>${s}</li>`).join('');
+  const careersHTML=type.careers.map(c=>`<span class="career-tag">${c}</span>`).join('');
+  const growthHTML=type.growth.map(g=>`<li>${g}</li>`).join('');
+
+  document.getElementById('reportContent').innerHTML=`
+    <div class="type-card">
+      <span class="type-emoji">${type.emoji}</span>
+      <div class="type-code">${typeCode}</div>
+      <div class="type-name">${type.name} (${type.en})</div>
+      <div class="type-core">${type.core}</div>
+      <div class="version-tag">${verLabel} · ${dateStr}</div>
+    </div>
+    <div class="charts-row">
+      <div class="card chart-col">
+        <h2>📊 维度分析</h2>
+        ${dimBar('dim-ei','E 外向 — I 内向',eiL?'I':'E',s.ei,eiPct,eiL)}
+        ${dimBar('dim-sn','S 实感 — N 直觉',snL?'S':'N',s.sn,snPct,snL)}
+        ${dimBar('dim-tf','T 理性 — F 感性',tfL?'T':'F',s.tf,tfPct,tfL)}
+        ${dimBar('dim-jp','J 计划 — P 灵活',jpL?'J':'P',s.jp,jpPct,jpL)}
+      </div>
+      <div class="card chart-col">
+        <h2>🎯 能力分布</h2>
+        <div class="radar-wrap">
+          <svg class="radar-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="200,40 332,116 332,284 200,360 68,284 68,116" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+            <polygon points="200,80 306,136 306,264 200,320 94,264 94,136" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+            <polygon points="200,120 280,156 280,244 200,280 120,244 120,156" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+            <polygon points="200,160 254,176 254,224 200,240 146,224 146,176" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+            <line x1="200" y1="40" x2="200" y2="360" stroke="#e5e7eb" stroke-width="1"/>
+            <line x1="68" y1="116" x2="332" y2="284" stroke="#e5e7eb" stroke-width="1"/>
+            <line x1="332" y1="116" x2="68" y2="284" stroke="#e5e7eb" stroke-width="1"/>
+            <polygon points="${pts}" fill="rgba(102,126,234,0.2)" stroke="#667eea" stroke-width="2.5"/>
+            <circle cx="${pE.x.toFixed(1)}" cy="${pE.y.toFixed(1)}" r="5" fill="#f59e0b"/>
+            <circle cx="${pS.x.toFixed(1)}" cy="${pS.y.toFixed(1)}" r="5" fill="#10b981"/>
+            <circle cx="${pT.x.toFixed(1)}" cy="${pT.y.toFixed(1)}" r="5" fill="#3b82f6"/>
+            <circle cx="${pJ.x.toFixed(1)}" cy="${pJ.y.toFixed(1)}" r="5" fill="#6366f1"/>
+            <circle cx="${pN.x.toFixed(1)}" cy="${pN.y.toFixed(1)}" r="5" fill="#8b5cf6"/>
+            <circle cx="${pF.x.toFixed(1)}" cy="${pF.y.toFixed(1)}" r="5" fill="#ec4899"/>
+            <text x="200" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#f59e0b">E 外向</text>
+            <text x="348" y="110" text-anchor="start" font-size="13" font-weight="700" fill="#10b981">S 实感</text>
+            <text x="348" y="294" text-anchor="start" font-size="13" font-weight="700" fill="#3b82f6">T 理性</text>
+            <text x="200" y="388" text-anchor="middle" font-size="13" font-weight="700" fill="#6366f1">J 计划</text>
+            <text x="52" y="294" text-anchor="end" font-size="13" font-weight="700" fill="#8b5cf6">N 直觉</text>
+            <text x="52" y="110" text-anchor="end" font-size="13" font-weight="700" fill="#ec4899">F 感性</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h2>🎭 性格画像</h2><p style="font-size:15px;color:#444;line-height:1.8">${type.core}</p></div>
+    <div class="charts-row">
+      <div class="card chart-col"><h2>💪 优势</h2><ul class="item-list list-green">${strengthsHTML}</ul></div>
+      <div class="card chart-col"><h2>⚠️ 潜在盲点</h2><ul class="item-list list-amber">${blindHTML}</ul></div>
+    </div>
+    <div class="card"><h2>💼 职业方向</h2><div class="career-tags">${careersHTML}</div></div>
+    <div class="card"><h2>🌱 成长建议</h2><ul class="item-list list-blue">${growthHTML}</ul></div>
+    <div style="text-align:center;margin-top:8px">
+      <button class="retest-btn" onclick="retest()">重新测试</button>
+    </div>
+    <div class="footer">
+      MBTI 人格诊断报告 · 基于荣格心理类型理论与 MBTI Form M 中文版框架（唐薇，2003年修订）<br>
+      本报告仅供参考，不构成专业心理评估。如需专业诊断，请咨询持证心理师。<br>
+      生成时间：${dateStr}
+    </div>`;
+  showPage('report');
+}
+
+function dimBar(cls,label,letter,score,pct,isRight){
+  const scoreStr=letter+' '+Math.abs(score).toFixed(1)+' '+getStrength(score);
+  const leftPct=isRight?(100-pct)+'%':pct+'%';
+  const rightPct=isRight?pct+'%':(100-pct)+'%';
+  const leftShow=isRight?'none':'inline';
+  const rightShow=isRight?'inline':'none';
+  return`<div class="dimension ${cls}">
+    <div class="dim-header"><span class="dim-label">${label}</span><span class="dim-score">${scoreStr}</span></div>
+    <div class="dim-bar-wrap">
+      <div class="dim-bar-left" style="width:${leftPct}"></div>
+      <div class="dim-bar-right" style="width:${rightPct}"></div>
+      <div class="dim-bar-center"></div>
+      <span class="dim-bar-lbl" style="left:12px;display:${leftShow}">${label.charAt(0)}</span>
+      <span class="dim-bar-lbl" style="right:12px;display:${rightShow}">${letter}</span>
+    </div>
+  </div>`;
+}
+
+function retest(){
+  version=null;answers={};batchIdx=0;
+  document.getElementById('btn-quick').classList.remove('selected');
+  document.getElementById('btn-full').classList.remove('selected');
+  document.getElementById('startBtn').disabled=true;
+  document.getElementById('startBtn').textContent='选择版本后开始测试';
+  showPage('welcome');
+}
+</script>
+</body>
+</html>
